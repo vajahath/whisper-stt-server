@@ -11,7 +11,7 @@ from fastapi import FastAPI, File, Form, UploadFile, HTTPException
 from fastapi.responses import JSONResponse, RedirectResponse
 from faster_whisper import WhisperModel
 
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 
 MODEL_NAME    = os.getenv("WHISPER_MODEL",   "Systran/faster-whisper-large-v3")
 DEVICE        = os.getenv("WHISPER_DEVICE",  "cuda")
@@ -81,4 +81,4 @@ async def transcribe(
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="debug")
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")

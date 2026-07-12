@@ -52,9 +52,11 @@ Write-Host ""
 Write-Host "==========================================" -ForegroundColor Yellow
 Write-Host "  Whisper STT Server  |  port 8000" -ForegroundColor Yellow
 Write-Host "  Share one of these URLs with your work machine:" -ForegroundColor Yellow
+$upInterfaces = (Get-NetAdapter | Where-Object { $_.Status -eq "Up" }).Name
 $ips = (Get-NetIPAddress -AddressFamily IPv4 |
         Where-Object { $_.InterfaceAlias -notlike "*Loopback*" -and
-                       $_.IPAddress -notlike "169.*" }).IPAddress
+                       $_.IPAddress -notlike "169.*" -and
+                       $_.InterfaceAlias -in $upInterfaces }).IPAddress
 foreach ($ip in $ips) {
     Write-Host "    http://${ip}:8000" -ForegroundColor Green
 }
