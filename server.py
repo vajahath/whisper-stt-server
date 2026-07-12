@@ -1,4 +1,6 @@
 import os
+import sys
+import ctypes
 import tempfile
 import contextlib
 import time
@@ -13,6 +15,36 @@ from faster_whisper import WhisperModel
 
 logging.basicConfig(level=logging.INFO)
 
+# ── Keep the machine awake while the server is running ────────────────────────
+# Windows suspends the machine on its idle timeout, which would kill the server.
+# SetThreadExecutionState with ES_SYSTEM_REQUIRED tells Windows to stay running;
+# omitting ES_DISPLAY_REQUIRED still lets the monitor sleep. The request is held
+# by this process and auto-released when it exits, so normal sleep resumes then.
+ES_CONTINUOUS      = 0x80000000
+ES_SYSTEM_REQUIRED = 0x00000001
+
+
+def _keep_awake():
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.kernel32.SetThreadExecutionState(
+            ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+        )
+        logging.info("Sleep inhibited: system will stay awake while server runs (display may still sleep).")
+    except Exception:
+        logging.warning("Could not inhibit sleep:\n" + traceback.format_exc())
+
+
+def _allow_sleep():
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS)
+        logging.info("Sleep restored: normal power management resumed.")
+    except Exception:
+        logging.warning("Could not restore sleep:\n" + traceback.format_exc())
+
 MODEL_NAME    = os.getenv("WHISPER_MODEL",   "Systran/faster-whisper-large-v3")
 DEVICE        = os.getenv("WHISPER_DEVICE",  "cuda")
 COMPUTE_TYPE  = os.getenv("WHISPER_COMPUTE", "float16")
@@ -21,7 +53,16 @@ print(f"Loading model: {MODEL_NAME}  device={DEVICE}  compute={COMPUTE_TYPE}")
 model = WhisperModel(MODEL_NAME, device=DEVICE, compute_type=COMPUTE_TYPE)
 print("Model ready.")
 
-app = FastAPI(title="Whisper STT Server")
+@contextlib.asynccontextmanager
+async def lifespan(app: FastAPI):
+    _keep_awake()
+    try:
+        yield
+    finally:
+        _allow_sleep()
+
+
+app = FastAPI(title="Whisper STT Server", lifespan=lifespan)
 
 
 @app.get("/")
