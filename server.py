@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from faster_whisper import WhisperModel
 
 logging.basicConfig(level=logging.INFO)
+logging.getLogger("faster_whisper").setLevel(logging.WARNING)
 
 # ── Keep the machine awake while the server is running ────────────────────────
 # Windows suspends the machine on its idle timeout, which would kill the server.
